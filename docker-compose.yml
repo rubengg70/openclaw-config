@@ -8,9 +8,12 @@ services:
     environment:
       - TZ=America/Panama
       - OPENCLAW_PRIMARY_MODEL=openrouter/free
-      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}"
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - ALLOWED_TELEGRAM_USERS="${ALLOWED_TELEGRAM_USERS}"
+      - ALLOWED_TELEGRAM_USERS=${ALLOWED_TELEGRAM_USERS}
+      - OPENCLAW_GATEWAY_MODE=local
+      - NODE_COMPILE_CACHE=/home/node/.openclaw/compile-cache
+      - OPENCLAW_NO_RESPAWN=1
     volumes:
       - ./data:/home/node/.openclaw
       - /var/run/docker.sock:/var/run/docker.sock:ro
