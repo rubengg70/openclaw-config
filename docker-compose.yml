@@ -1,0 +1,17 @@
+services:
+  openclaw-assistant:
+    image: ghcr.io/openclaw/openclaw:latest
+    container_name: openclaw_assistant
+    restart: unless-stopped
+    network_mode: host
+    user: "1000:990"
+    environment:
+      - TZ=America/Panama
+      - OPENCLAW_PRIMARY_MODEL=openrouter/free
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}"
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - ALLOWED_TELEGRAM_USERS="${ALLOWED_TELEGRAM_USERS}"
+    volumes:
+      - ./data:/home/node/.openclaw
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /usr/bin/docker:/usr/bin/docker:ro
