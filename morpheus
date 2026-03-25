@@ -1,0 +1,2 @@
+#!/bin/bash
+docker exec -u node openclaw_assistant sh -lc 'export HOME=/home/node; export OPENCLAW_AGENT_DIR=/home/node/.openclaw/agents/main/agent; openclaw agent --local --timeout 60 --agent main --message "$1"' sh "$*"

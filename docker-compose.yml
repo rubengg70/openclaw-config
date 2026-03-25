@@ -3,7 +3,9 @@ services:
     image: ghcr.io/openclaw/openclaw:latest
     container_name: openclaw_assistant
     restart: unless-stopped
+    # Direct host networking for stable Telegram/Matrix connectivity
     network_mode: host
+    # 1000 is your user ID, 990 is the 'docker' group ID on DietPi
     user: "1000:990"
     environment:
       - TZ=America/Panama
@@ -14,7 +16,16 @@ services:
       - OPENCLAW_GATEWAY_MODE=local
       - NODE_COMPILE_CACHE=/home/node/.openclaw/compile-cache
       - OPENCLAW_NO_RESPAWN=1
+      # --- Agent Vision Tuning ---
+      # Set to 'off' to allow the agent to use internal system tools (Docker)
+      - OPENCLAW_AGENTS_DEFAULTS_SANDBOX_MODE=off
+      # Only deny tools that could compromise external security
+      - OPENCLAW_TOOLS_DENY=["group:web","browser"]
     volumes:
+      # Persistent data storage for bot identity and chat history
       - ./data:/home/node/.openclaw
+      # The 'Eyes': Read-Only access to the Docker engine
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Docker binary and necessary libraries for live status commands
       - /usr/bin/docker:/usr/bin/docker:ro
+      - /lib/arm-linux-gnueabihf:/lib/arm-linux-gnueabihf:ro
