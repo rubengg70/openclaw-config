@@ -1,55 +1,120 @@
-# OpenClaw Assistant Configuration - Raspberry Pi
+# OpenClaw Config
 
-Este repositorio contiene la configuración optimizada para el despliegue de **OpenClaw Assistant** en una Raspberry Pi (DietPi), enfocada en el monitoreo de hardware en tiempo real y seguridad de infraestructura.
+Production-ready configuration for my OpenClaw assistant running on a Raspberry Pi with Telegram integration, OpenRouter as provider, and read-only Docker visibility for live local checks.
 
-## 🚀 Características Principales
+## Current architecture
 
-* **Monitoreo de Hardware Real:** Configurado para leer métricas directamente del kernel (`/sys/class/thermal`) y cgroups, permitiendo visibilidad total de la temperatura de la CPU y uso real de RAM.
-* **Seguridad Zero-Trust:** El socket de Docker se monta en modo **Solo Lectura (RO)** para el asistente, minimizando la superficie de ataque.
-* **Red Optimizada:** Integración con Nginx Proxy Manager en **modo host** para garantizar la resolución DNS y la renovación automática de certificados SSL (Let's Encrypt).
-* **Persistencia Segura:** Gestión de datos mediante volúmenes específicos, excluyendo archivos temporales y sensibles mediante `.gitignore`.
+- **Host**: Raspberry Pi / DietPi
+- **Runtime**: Docker Compose
+- **Container**: `openclaw_assistant`
+- **Image**: `ghcr.io/openclaw/openclaw:latest`
+- **Network mode**: `host`
+- **Primary model**: `openrouter/free`
+- **Gateway mode**: `local`
+- **Telegram**: enabled
+- **Docker socket access**: read-only
+- **Security posture**:
+  - Secrets stored only in `.env`
+  - `.env` is not tracked by Git
+  - Docker socket mounted read-only
+  - Web/browser tool groups denied
+  - Agent sandbox mode set to `off` only to allow internal local tooling needed for Docker inspection
 
-## 🛠️ Requisitos Técnico
+## Repository layout
 
-* **OS:** DietPi / Raspberry Pi OS (Debian basado).
-* **Kernel:** Soporte de cgroup habilitado para visibilidad de RAM.
-* **Docker & Docker Compose.**
+This repository is the clean source of truth for configuration and helper scripts.
 
-## 📦 Despliegue
+Live runtime remains separate on the host, so production data and secrets are not mixed with versioned files.
 
-1. Clonar el repositorio.
-2. Crear un archivo `.env` basado en `env.example` con tus credenciales (Telegram Bot Token, etc.).
-3. Ejecutar:
-   ```bash
-   docker-compose up -d
+Tracked files include:
 
+- `docker-compose.yml`
+- `README.md`
+- `env.example`
+- `morpheus`
+- `generar_reporte.sh`
 
----
+Not tracked:
 
-## 🇺🇸 English Version
+- `.env`
+- `data/`
+- runtime state
+- chat history
+- local backups
 
-```markdown
-# OpenClaw Assistant Configuration - Raspberry Pi
+## Environment variables
 
-This repository contains the optimized deployment configuration for **OpenClaw Assistant** on a Raspberry Pi (DietPi), focusing on real-time hardware monitoring and infrastructure security.
+Create a local `.env` file next to `docker-compose.yml`.
 
-## 🚀 Key Features
+Required variables:
 
-* **Real Hardware Monitoring:** Configured to read metrics directly from the kernel (`/sys/class/thermal`) and cgroups, providing full visibility of CPU temperature and actual RAM usage.
-* **Zero-Trust Security:** The Docker socket is mounted in **Read-Only (RO)** mode for the assistant, minimizing the attack surface.
-* **Optimized Networking:** Integration with Nginx Proxy Manager in **host mode** to ensure DNS resolution and automatic SSL certificate renewal (Let's Encrypt).
-* **Secure Persistence:** Data management through specific volumes, excluding temporary and sensitive files via `.gitignore`.
+- `TELEGRAM_BOT_TOKEN`
+- `OPENROUTER_API_KEY`
+- `ALLOWED_TELEGRAM_USERS`
 
-## 🛠️ Technical Requirements
+## Deployment notes
 
-* **OS:** DietPi / Raspberry Pi OS (Debian-based).
-* **Kernel:** cgroup support enabled for RAM visibility.
-* **Docker & Docker Compose.**
+The compose stack currently uses:
 
-## 📦 Deployment
+- host networking for stable Telegram connectivity
+- user mapping `1000:990`
+- persistent bind mount for assistant state
+- read-only Docker socket mount
+- Docker binary mount
+- ARM library mount for live Docker command support
 
-1. Clone the repository.
-2. Create a `.env` file based on `env.example` with your credentials (Telegram Bot Token, etc.).
-3. Run:
-   ```bash
-   docker-compose up -d
+## Helper scripts
+
+### `morpheus`
+
+Small wrapper to send a local prompt to the OpenClaw agent inside the container.
+
+Example:
+
+    ./morpheus "Run a read-only live check and tell me only the names and status of running containers. Return only Verified and Assumed."
+
+### `generar_reporte.sh`
+
+Generates a quick local health report into:
+
+`data/status_report.txt`
+
+This helper is environment-specific and may reference containers that do not exist in every deployment.
+
+## Validation commands
+
+Check running identity and Docker visibility:
+
+    docker exec -u node openclaw_assistant sh -lc 'id && docker ps --no-trunc'
+
+Check configured model status:
+
+    docker exec -u node openclaw_assistant sh -lc 'export HOME=/home/node; openclaw models status'
+
+Check fallback models:
+
+    docker exec -u node openclaw_assistant sh -lc 'export HOME=/home/node; openclaw models fallbacks list'
+
+Check recent logs:
+
+    docker logs --tail 50 openclaw_assistant
+
+## Operational notes
+
+Current observed-good state:
+
+- Morpheus works through `./morpheus`
+- Telegram is operational
+- Docker read-only inspection works from inside the container
+- Runtime is pinned to `openrouter/free`
+- Fallbacks are currently `0`
+
+## Security reminder
+
+Never commit:
+
+- `.env`
+- API keys
+- tokens
+- generated runtime data
+- exported logs containing secrets
